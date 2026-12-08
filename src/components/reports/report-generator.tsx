@@ -12,8 +12,8 @@ import { buildReportPdf, MAX_REPORT_MONTHS, type ReportData, type ReportUser } f
 
 const FMT = 'YYYY-MM-DD';
 
-/** Último mês permitido para um período que começa em `start`. */
-const lastAllowed = (start: string) => dayjs(start).add(MAX_REPORT_MONTHS - 1, 'month').format(FMT);
+/** Primeiro mês de um período do tamanho máximo que termina em `end`. */
+const firstAllowed = (end: string) => dayjs(end).subtract(MAX_REPORT_MONTHS - 1, 'month').format(FMT);
 
 interface Props {
   user: ReportUser;
@@ -23,9 +23,9 @@ interface Props {
 /** Filtro de período, preview e download do relatório. */
 export function ReportGenerator({ user, load }: Props) {
   const { hidden } = usePrivacy();
-  // primeiro dia do mês inicial e do mês final
-  const [start, setStart] = useState(() => dayjs().startOf('month').format(FMT));
-  const [end, setEnd] = useState(start);
+  // primeiro dia do mês inicial e do mês final; abre com os 12 meses até o atual
+  const [end, setEnd] = useState(() => dayjs().startOf('month').format(FMT));
+  const [start, setStart] = useState(() => firstAllowed(end));
 
   const report = useMutation({
     mutationFn: async () => {
@@ -37,11 +37,10 @@ export function ReportGenerator({ user, load }: Props) {
     },
   });
 
-  function changeStart(value: string) {
-    setStart(value);
-    // mantém o fim dentro do intervalo permitido
-    if (end < value) setEnd(value);
-    else if (end > lastAllowed(value)) setEnd(lastAllowed(value));
+  /** Ao mudar o fim, o início volta a ser o começo dos 12 meses que terminam nele. */
+  function changeEnd(value: string) {
+    setEnd(value);
+    setStart(firstAllowed(value));
     report.reset();
   }
 
@@ -66,19 +65,19 @@ export function ReportGenerator({ user, load }: Props) {
     <Stack gap="lg">
       <Paper withBorder p="lg">
         <Group align="flex-end" gap="md">
-          <MonthPickerInput {...picker} label="De" value={start} onChange={(v) => v && changeStart(v)} />
           <MonthPickerInput
             {...picker}
-            label="Até"
-            value={end}
-            minDate={start}
-            maxDate={lastAllowed(start)}
+            label="De"
+            value={start}
+            minDate={firstAllowed(end)}
+            maxDate={end}
             onChange={(v) => {
               if (!v) return;
-              setEnd(v);
+              setStart(v);
               report.reset();
             }}
           />
+          <MonthPickerInput {...picker} label="Até" value={end} onChange={(v) => v && changeEnd(v)} />
           <Button
             leftSection={<IconFileSearch size={16} />}
             loading={report.isPending}
