@@ -1,10 +1,9 @@
 'use client';
 
-import { useState } from 'react';
-import dayjs from 'dayjs';
+import { useEffect, useState } from 'react';
 import { Group, Stack, Tabs, Text, Title } from '@mantine/core';
 import { IconHistory, IconRepeat } from '@tabler/icons-react';
-import { MonthNavigator, currentMonthPeriod, type Period } from '@/components/period-filter';
+import { MonthNavigator, setStoredPeriod, usePeriod } from '@/components/period-filter';
 import type { TxType } from '@/lib/types';
 import { RecurringView } from './recurring-view';
 import { TransactionsView } from './transactions-view';
@@ -19,11 +18,11 @@ interface Props {
 
 export function TransactionsTabs({ openNew = false, initialMonth = null, initialTagId = null, initialType = null }: Props) {
   const [tab, setTab] = useState<string | null>('history');
-  const [period, setPeriod] = useState<Period>(() => {
-    if (!initialMonth) return currentMonthPeriod();
-    const month = dayjs(`${initialMonth}-01`);
-    return [month.startOf('month').format('YYYY-MM-DD'), month.endOf('month').format('YYYY-MM-DD')];
-  });
+  const [period, setPeriod] = usePeriod();
+  // um link com mês (ex.: vindo do orçamento) passa a ser o mês escolhido
+  useEffect(() => {
+    if (initialMonth) setStoredPeriod([`${initialMonth}-01`, null]);
+  }, [initialMonth]);
 
   return (
     <Stack gap="lg">

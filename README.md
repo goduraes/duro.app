@@ -52,7 +52,8 @@ Navegador ──Server Action─▶ Next.js ─▶ Supabase Admin API   só /adm
   A série temporal é **por dia** para períodos de até ~2 meses e **por mês** para períodos maiores.
   Uma transação com várias tags conta integralmente em cada tag; sem tag aparece como "Sem tag".
 - **`save_transaction`** (RPC) cria/edita a transação e suas tags de forma atômica.
-- **Admin NÃO vê transações nem tags de outros usuários** (decisão de privacidade/LGPD): só gerencia contas.
+- **Admin não navega pelas transações de outros usuários**, mas pode gerar o relatório em PDF de qualquer um
+  (até 12 meses) em `/admin/usuarios`, via RPC `admin_report`, que valida o papel no banco.
 
 ### Desativar usuário
 `setUserActive` (`src/app/(app)/admin/usuarios/actions.ts`) faz duas coisas:

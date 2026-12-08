@@ -36,9 +36,8 @@ import { formatBRL, formatBRLCompact, formatCents } from '@/lib/money';
 import type { ByTagRow, SeriesRow, SummaryRow, TxType } from '@/lib/types';
 import {
   MonthNavigator,
-  currentMonthPeriod,
   isCompletePeriod,
-  type Period,
+  usePeriod,
 } from '@/components/period-filter';
 
 function StatCard({
@@ -142,7 +141,7 @@ function Empty({ children }: { children: React.ReactNode }) {
 
 export function DashboardView() {
   const { mask } = usePrivacy();
-  const [period, setPeriod] = useState<Period>(currentMonthPeriod);
+  const [period, setPeriod] = usePeriod();
   const [allTagsOpened, allTags] = useDisclosure(false);
   const [tagType, setTagType] = useState<TxType>('expense');
   const [historyMonths, setHistoryMonths] = useState('6');

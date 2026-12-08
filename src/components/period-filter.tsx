@@ -1,5 +1,6 @@
 'use client';
 
+import { useSyncExternalStore } from 'react';
 import dayjs from 'dayjs';
 import { ActionIcon, Group, Paper, Text } from '@mantine/core';
 import { MonthPickerInput } from '@mantine/dates';
@@ -22,6 +23,46 @@ export function currentMonthPeriod(): [string, string] {
 
 export function isCompletePeriod(p: Period): p is [string, string] {
   return Boolean(p[0] && p[1]);
+}
+
+const STORAGE_KEY = 'duro-month';
+const listeners = new Set<() => void>();
+/** Mês escolhido ("YYYY-MM"); nulo = mês atual. */
+let selected: string | null = null;
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
+function readMonth() {
+  try {
+    return sessionStorage.getItem(STORAGE_KEY) ?? selected;
+  } catch {
+    return selected;
+  }
+}
+
+export function setStoredPeriod(period: Period) {
+  selected = period[0]?.slice(0, 7) ?? null;
+  try {
+    if (selected) sessionStorage.setItem(STORAGE_KEY, selected);
+    else sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    /* sem sessionStorage: vale só enquanto a página não recarregar */
+  }
+  listeners.forEach((listener) => listener());
+}
+
+/**
+ * Mês compartilhado entre as telas: continua o mesmo ao navegar e ao recarregar a página,
+ * e volta ao mês atual quando a aba ou o app é fechado.
+ */
+export function usePeriod(): [[string, string], (period: Period) => void] {
+  const month = useSyncExternalStore(subscribe, readMonth, () => null);
+  if (!month) return [currentMonthPeriod(), setStoredPeriod];
+  const date = dayjs(`${month}-01`);
+  return [[date.format(FMT), date.endOf('month').format(FMT)], setStoredPeriod];
 }
 
 /** Navegador de mês para o topo da tela: intervalo, seta anterior, seletor do mês e seta seguinte. */

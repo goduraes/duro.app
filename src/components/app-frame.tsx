@@ -23,6 +23,7 @@ import {
   IconChartPie,
   IconEye,
   IconEyeOff,
+  IconFileTypePdf,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
   IconLogout,
@@ -52,6 +53,7 @@ const links = [
   { href: '/transacoes', label: 'Transações', icon: IconReceipt2 },
   { href: '/orcamento', label: 'Orçamento', icon: IconTargetArrow },
   { href: '/tags', label: 'Tags', icon: IconTags },
+  { href: '/relatorios', label: 'Relatórios', icon: IconFileTypePdf },
 ];
 
 export function AppFrame({ user, initialCollapsed, children }: Props) {

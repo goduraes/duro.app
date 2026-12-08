@@ -4,9 +4,11 @@ import { useEffect, useState, useTransition } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import dayjs from 'dayjs';
 import {
+  ActionIcon,
   Avatar,
   Badge,
   Group,
+  Modal,
   Pagination,
   Paper,
   SegmentedControl,
@@ -17,13 +19,16 @@ import {
   Text,
   TextInput,
   Title,
+  Tooltip,
 } from '@mantine/core';
-import { useDebouncedValue } from '@mantine/hooks';
+import { useDebouncedValue, useMediaQuery } from '@mantine/hooks';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
-import { IconSearch } from '@tabler/icons-react';
+import { IconFileTypePdf, IconSearch } from '@tabler/icons-react';
 import { setUserActive, setUserRole } from '@/app/(app)/admin/usuarios/actions';
+import { ReportGenerator } from '@/components/reports/report-generator';
 import { TablePagination } from '@/components/table-pagination';
+import { fetchUserReportData } from '@/lib/report';
 import { readStoredPageSize } from '@/hooks/use-page-size';
 import { SortableTh, nextSort, type SortDir } from '@/components/sortable-th';
 import type { ActionResult, Role } from '@/lib/types';
@@ -63,6 +68,8 @@ export function UsersTable({ users, currentUserId, total, page, pageSize, q, sta
   const [actionPending, startAction] = useTransition();
   const [navPending, startNav] = useTransition();
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [reportUser, setReportUser] = useState<UserRow | null>(null);
+  const isMobile = useMediaQuery('(max-width: 47.99em)');
 
   // Busca: o estado local acompanha a digitação; a URL só muda depois de uma pausa.
   const [search, setSearch] = useState(q);
@@ -178,7 +185,7 @@ export function UsersTable({ users, currentUserId, total, page, pageSize, q, sta
       </Group>
 
       <Paper withBorder opacity={navPending ? 0.6 : 1}>
-        <Table.ScrollContainer minWidth={760}>
+        <Table.ScrollContainer minWidth={850}>
           <Table verticalSpacing="sm" highlightOnHover>
             <Table.Thead>
               <Table.Tr>
@@ -197,12 +204,13 @@ export function UsersTable({ users, currentUserId, total, page, pageSize, q, sta
                 <SortableTh w={130} active={sort === 'is_active'} dir={dir} onSort={() => changeSort('is_active')}>
                   Status
                 </SortableTh>
+                <Table.Th w={90}>Relatório</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {users.length === 0 && (
                 <Table.Tr>
-                  <Table.Td colSpan={5}>
+                  <Table.Td colSpan={6}>
                     <Text ta="center" c="dimmed" py="lg">
                       Nenhum usuário encontrado.
                     </Text>
@@ -220,18 +228,21 @@ export function UsersTable({ users, currentUserId, total, page, pageSize, q, sta
                           {(u.name || u.email).slice(0, 1).toUpperCase()}
                         </Avatar>
                         <div>
-                          <Text size="sm" fw={600}>
-                            {u.name || '—'}
-                          </Text>
+                          {/* sem quebra de linha: em tela estreita a coluna alarga e a tabela rola para o lado */}
+                          <Group gap={6} wrap="nowrap">
+                            <Text size="sm" fw={600} style={{ whiteSpace: 'nowrap' }}>
+                              {u.name || '—'}
+                            </Text>
+                            {isMe && (
+                              <Badge size="xs" variant="light" miw="max-content">
+                                você
+                              </Badge>
+                            )}
+                          </Group>
                           <Text size="xs" c="dimmed">
                             {u.email}
                           </Text>
                         </div>
-                        {isMe && (
-                          <Badge size="xs" variant="light">
-                            você
-                          </Badge>
-                        )}
                       </Group>
                     </Table.Td>
                     <Table.Td>
@@ -265,6 +276,13 @@ export function UsersTable({ users, currentUserId, total, page, pageSize, q, sta
                         aria-label={`Ativar ou desativar ${u.email}`}
                       />
                     </Table.Td>
+                    <Table.Td>
+                      <Tooltip label="Gerar relatório" withArrow>
+                        <ActionIcon variant="subtle" aria-label={`Gerar relatório de ${u.email}`} onClick={() => setReportUser(u)}>
+                          <IconFileTypePdf size={16} />
+                        </ActionIcon>
+                      </Tooltip>
+                    </Table.Td>
                   </Table.Tr>
                 );
               })}
@@ -272,6 +290,21 @@ export function UsersTable({ users, currentUserId, total, page, pageSize, q, sta
           </Table>
         </Table.ScrollContainer>
       </Paper>
+
+      <Modal
+        opened={!!reportUser}
+        onClose={() => setReportUser(null)}
+        title={reportUser ? `Relatório de ${reportUser.name || reportUser.email}` : ''}
+        size="xl"
+        fullScreen={isMobile}
+      >
+        {reportUser && (
+          <ReportGenerator
+            user={{ name: reportUser.name, email: reportUser.email }}
+            load={(from, to) => fetchUserReportData(reportUser.id, from, to)}
+          />
+        )}
+      </Modal>
 
       <TablePagination
         total={total}

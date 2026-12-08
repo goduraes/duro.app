@@ -24,7 +24,7 @@ import {
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { IconListDetails, IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
-import { MonthNavigator, currentMonthPeriod, isCompletePeriod, type Period } from '@/components/period-filter';
+import { MonthNavigator, isCompletePeriod, usePeriod } from '@/components/period-filter';
 import { PageHeader } from '@/components/page-header';
 import { usePrivacy } from '@/components/privacy';
 import { budgetBarColor, useBudgetOverview } from '@/hooks/use-budget-overview';
@@ -205,7 +205,7 @@ export function BudgetView() {
   const queryClient = useQueryClient();
   const tags = useTags().data ?? [];
 
-  const [period, setPeriod] = useState<Period>(currentMonthPeriod);
+  const [period, setPeriod] = usePeriod();
   const [editing, setEditing] = useState<BudgetRow | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [viewing, setViewing] = useState<BudgetRow | null>(null);

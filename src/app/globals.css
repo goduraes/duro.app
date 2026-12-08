@@ -314,3 +314,21 @@ body {
   outline-offset: 3px;
   border-radius: 4px;
 }
+
+/* Texto da página não mostra cursor de texto (nem o ponteiro em "I", nem a barrinha piscando). */
+body {
+  cursor: default;
+  caret-color: transparent;
+}
+input,
+textarea,
+[contenteditable='true'] {
+  caret-color: auto;
+}
+label,
+table,
+p {
+  cursor: default;
+  -webkit-user-select: none;
+  user-select: none;
+}
